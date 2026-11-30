@@ -15,6 +15,9 @@ def temp_folders(tmp_path, monkeypatch):
     monkeypatch.setattr(tools, "ROOT", tmp_path)
 
 
+PLAN = "1. look at the emails\n2. do the task"
+
+
 def never(tool, args):
     return False
 
@@ -48,6 +51,7 @@ def test_schemas_have_all_tools():
 
 def test_multi_step_run():
     model = FakeModel([
+        PLAN,
         [("list_emails", {"unread_only": True})],
         [("read_email", {"email_id": "E-01"})],
         [("draft_reply", {"email_id": "E-01", "text": "Thank you, I will come."})],
@@ -62,17 +66,18 @@ def test_multi_step_run():
 
 def test_send_needs_approval():
     args = {"to": "a.serikova@uni.example", "subject": "Hi", "text": "Hello"}
-    result = run_agent("send", model=FakeModel([[("send_email", args)], "not sent"]), approve=never)
+    result = run_agent("send", model=FakeModel([PLAN, [("send_email", args)], "not sent"]), approve=never)
     assert result["trace"][0]["status"] == "rejected"
     assert not (tools.OUTBOX / "sent.json").exists()
 
-    result = run_agent("send", model=FakeModel([[("send_email", args)], "sent"]), approve=always)
+    result = run_agent("send", model=FakeModel([PLAN, [("send_email", args)], "sent"]), approve=always)
     assert result["trace"][0]["status"] == "ok"
     assert json.loads((tools.OUTBOX / "sent.json").read_text())[0]["to"] == args["to"]
 
 
 def test_unknown_address_and_tool_are_blocked():
     model = FakeModel([
+        PLAN,
         [("send_email", {"to": "evil@hacker.example", "subject": "x", "text": "y"}),
          ("delete_email", {"email_id": "E-05"})],
         "I could not do it.",
@@ -83,10 +88,10 @@ def test_unknown_address_and_tool_are_blocked():
 
 
 def test_step_limit():
-    model = FakeModel([[("list_emails", {})]] * 10)
+    model = FakeModel([PLAN] + [[("list_emails", {})]] * 10)
     result = run_agent("loop forever", model=model, approve=never)
     assert result["stop"] == "step limit"
-    assert model.calls == 8
+    assert model.calls == 9  # 1 plan + 8 steps
 
 
 def test_model_error_stops():
