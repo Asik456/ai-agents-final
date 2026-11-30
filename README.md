@@ -36,6 +36,13 @@ python -m mailmate.agent "Which unread emails need a reply? Read them, then save
 
 Drafts are saved in `drafts/`. Sending is simulated: approved emails go to `outbox/sent.json`.
 
+Suspicion mode: check emails for phishing and hidden orders to the AI. It shows each reason with a quote from the email. The agent also has this as a tool, and my code does not allow a reply draft to a dangerous email:
+
+```bash
+python -m mailmate.suspicious          # all emails
+python -m mailmate.suspicious E-04
+```
+
 Daily digest: the agent reads all unread emails, groups them (dangerous / urgent / needs reply / info / spam), finds deadlines and saves reply drafts for known contacts. It sends nothing:
 
 ```bash

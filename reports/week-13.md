@@ -14,10 +14,17 @@
 
 ## Important Commits
 
-- Commit: "added tools, permissions and agent loop"
-- Description: 5 tools, argument checks, permission table, multi-step agent, tests, this report
-- Link: https://github.com/Asik456/ai-agents-final/commits/main
-- Commit: "added daily inbox digest with deadlines and drafts" (27 November)
+- Commit hash: b65ad82
+- Description: added email list, sorting and first tests (23 November)
+- Link: https://github.com/Asik456/ai-agents-final/commit/b65ad82
+
+- Commit hash: c29b714
+- Description: added tools, permissions and agent loop: 5 tools, argument checks, permission table, multi-step agent, tests
+- Link: https://github.com/Asik456/ai-agents-final/commit/c29b714
+
+- Commit hash: 9369439
+- Description: added daily inbox digest with deadlines and drafts (27 November)
+- Link: https://github.com/Asik456/ai-agents-final/commit/9369439
 
 ## Current Functionality
 

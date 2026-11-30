@@ -46,7 +46,7 @@ def test_permissions():
 
 def test_schemas_have_all_tools():
     names = [s["function"]["name"] for s in tool_schemas()]
-    assert names == ["list_emails", "read_email", "lookup_contact", "draft_reply", "send_email"]
+    assert names == ["list_emails", "read_email", "lookup_contact", "check_email", "draft_reply", "send_email"]
 
 
 def test_multi_step_run():
