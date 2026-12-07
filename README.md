@@ -43,6 +43,17 @@ python -m mailmate.suspicious          # all emails
 python -m mailmate.suspicious E-04
 ```
 
+Telegram bot: write a task to the bot in normal words. Before sending an email the bot shows the email and buttons "✅ Да / ❌ Нет". No answer in 5 minutes means "no". Only the owner (`TELEGRAM_USER_ID`) can use it.
+
+1. Create a bot with @BotFather and put the token in `TELEGRAM_TOKEN` in `.env`.
+2. Start the bot and write anything to it. It answers with your id. Put it in `TELEGRAM_USER_ID` and start the bot again.
+
+```bash
+python -m mailmate.bot
+```
+
+The bot answers with one short message (the model's Markdown is turned into Telegram HTML). The plan and the steps are hidden, `/details` shows them for the last task. Commands: `/check` shows dangerous emails with reasons, `/details`, `/help`.
+
 Daily digest: the agent reads all unread emails, groups them (dangerous / urgent / needs reply / info / spam), finds deadlines and saves reply drafts for known contacts. It sends nothing:
 
 ```bash
