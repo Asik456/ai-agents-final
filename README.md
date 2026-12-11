@@ -52,7 +52,7 @@ Telegram bot: write a task to the bot in normal words. Before sending an email t
 python -m mailmate.bot
 ```
 
-The bot answers with one short message (the model's Markdown is turned into Telegram HTML). The plan and the steps are hidden, `/details` shows them for the last task. Commands: `/check` shows dangerous emails with reasons, `/details`, `/help`.
+The bot answers with one short message (the model's Markdown is turned into Telegram HTML). The plan and the steps are hidden, `/details` shows them for the last task. Commands: `/today` morning summary (Canvas deadlines for 3 days, university emails, suspicious emails), `/deadlines` Canvas deadlines for 14 days, `/check` dangerous emails with reasons, `/details`, `/help`. Every day at `MORNING_TIME` (default 08:00, Almaty) the bot sends the summary by itself.
 
 Real Gmail (optional): my own MCP server `mailmate/gmail_server.py` has only 3 tools: `list_messages`, `read_message`, `create_draft`. There is no send and no delete tool. With real Gmail the agent only saves drafts, I send them myself from Gmail.
 
@@ -60,6 +60,8 @@ Real Gmail (optional): my own MCP server `mailmate/gmail_server.py` has only 3 t
 2. Save the client file as `.private/google-client.json` (this folder is in `.gitignore`).
 3. `python -m mailmate.gmail_login` opens the browser once and saves the token in `.private/`.
 4. Put `MAIL_SOURCE=gmail` in `.env`. Tests always use the test emails.
+
+Canvas (optional): my second MCP server `mailmate/canvas_server.py` is read only: `list_courses`, `upcoming_deadlines`, `get_assignment`. It cannot submit or post anything. Create a token in Canvas (Account → Settings → New access token) and put `CANVAS_URL` and `CANVAS_TOKEN` in `.env`. The agent can then answer things like "what do I have to submit this week?" or check a deadline from an email against Canvas.
 
 Daily digest: the agent reads all unread emails, groups them (dangerous / urgent / needs reply / info / spam), finds deadlines and saves reply drafts for known contacts. It sends nothing:
 

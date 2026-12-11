@@ -1,5 +1,6 @@
 import asyncio
 import os
+from datetime import datetime, timedelta
 
 from dotenv import load_dotenv
 from telegram import BotCommand, InlineKeyboardButton, InlineKeyboardMarkup
@@ -9,10 +10,12 @@ from telegram.ext import Application, CallbackQueryHandler, CommandHandler, Mess
 from mailmate.agent import run_agent
 from mailmate.approvals import Approvals, format_answer, format_approval, format_details, is_allowed
 from mailmate.inbox import load_emails
+from mailmate.morning import LOCAL, deadlines_text, morning_text
 from mailmate.suspicious import check_email
 
 load_dotenv()
 OWNER = os.getenv("TELEGRAM_USER_ID")
+MORNING = os.getenv("MORNING_TIME", "08:00")  # when the summary comes every day, Almaty time
 approvals = Approvals()
 busy = False
 last_state = None
@@ -26,10 +29,13 @@ HELP = """Я MailMate, твой секретарь почты.
 • Какие новые письма важные?
 • Сохрани черновик ответа преподавателю
 
+/today — сводка: дедлайны и почта
+/deadlines — что сдать в Canvas (14 дней)
 /check — опасные письма и почему
 /details — что я делал в последней задаче
 /help — эта справка
 
+Каждое утро в {time} я сам присылаю сводку.
 Без твоей кнопки ✅ я ничего не отправляю."""
 
 
@@ -45,12 +51,48 @@ async def guard(update):
 
 async def help_command(update, context):
     if await guard(update):
-        await update.message.reply_text(HELP)
+        await update.message.reply_text(HELP.format(time=MORNING))
 
 
 async def details_command(update, context):
     if await guard(update):
         await update.message.reply_text(format_details(last_state) if last_state else "Задач ещё не было.")
+
+
+async def slow_reply(update, wait_text, make_text):
+    # one message: "wait..." first, then the result in the same message
+    status = await update.message.reply_text(wait_text)
+    await status.edit_text(await asyncio.to_thread(make_text), parse_mode=ParseMode.HTML)
+
+
+async def today_command(update, context):
+    if await guard(update):
+        await slow_reply(update, "☀️ Собираю сводку…", morning_text)
+
+
+async def deadlines_command(update, context):
+    if await guard(update):
+        await slow_reply(update, "📚 Смотрю Canvas…", deadlines_text)
+
+
+def seconds_until(time_text, now):
+    hour, minute = map(int, time_text.split(":"))
+    target = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    if target <= now:
+        target += timedelta(days=1)
+    return (target - now).total_seconds()
+
+
+async def morning_loop(app):
+    # every day at MORNING time the bot writes first
+    while True:
+        await asyncio.sleep(seconds_until(MORNING, datetime.now(LOCAL)))
+        try:
+            text = await asyncio.to_thread(morning_text)
+            await app.bot.send_message(OWNER, text, parse_mode=ParseMode.HTML)
+        except Exception as e:
+            print(f"morning summary failed: {e}")
+        await asyncio.sleep(60)
 
 
 def dangerous_emails():
@@ -130,11 +172,18 @@ async def on_error(update, context):
 
 
 async def set_menu(app):
-    await app.bot.set_my_commands([
-        BotCommand("check", "опасные письма"),
-        BotCommand("details", "шаги последней задачи"),
-        BotCommand("help", "что я умею"),
-    ])
+    if OWNER:
+        app.bot_data["morning"] = asyncio.create_task(morning_loop(app))
+    try:
+        await app.bot.set_my_commands([
+            BotCommand("today", "сводка: дедлайны и почта"),
+            BotCommand("deadlines", "что сдать в Canvas"),
+            BotCommand("check", "опасные письма"),
+            BotCommand("details", "шаги последней задачи"),
+            BotCommand("help", "что я умею"),
+        ])
+    except Exception as e:
+        print(f"could not set the menu: {e}")
 
 
 def main():
@@ -146,6 +195,8 @@ def main():
     app = Application.builder().token(token).post_init(set_menu).build()
     app.add_handler(CommandHandler(["start", "help"], help_command))
     app.add_handler(CommandHandler("check", check_command))
+    app.add_handler(CommandHandler("today", today_command))
+    app.add_handler(CommandHandler("deadlines", deadlines_command))
     app.add_handler(CommandHandler("details", details_command))
     app.add_handler(CallbackQueryHandler(button))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, task_message))

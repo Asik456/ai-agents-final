@@ -1,4 +1,4 @@
-"""Small sync client: my agent calls my MCP server (Gmail) through this."""
+"""Small sync client: my agent calls my MCP servers (Gmail, Canvas) through this."""
 import asyncio
 import json
 import sys
@@ -13,7 +13,7 @@ def stdio(module):
     return StdioServerParameters(command=sys.executable, args=["-m", module], cwd=str(ROOT))
 
 
-SERVERS = {"gmail": stdio("mailmate.gmail_server")}
+SERVERS = {"gmail": stdio("mailmate.gmail_server"), "canvas": stdio("mailmate.canvas_server")}
 
 
 def call(server, tool, args):
