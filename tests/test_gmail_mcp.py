@@ -32,9 +32,13 @@ class FakeGmail:
             raise KeyError("message not found")
         return self.emails[message_id]
 
-    def draft(self, to, subject, text):
+    def draft(self, to, subject, text, reply_to_id=""):
         self.drafts.append({"to": to, "subject": subject, "text": text})
+        self.replies_to = reply_to_id
         return f"draft-{len(self.drafts)}"
+
+    def draft_exists(self, draft_id):
+        return draft_id.startswith("draft-") and int(draft_id[6:]) <= len(self.drafts)
 
 
 @pytest.fixture
@@ -49,7 +53,7 @@ def test_server_has_no_send_or_delete():
     async def names():
         async with mcp.Client(make_server(FakeGmail())) as client:
             return [t.name for t in (await client.list_tools()).tools]
-    assert asyncio.run(names()) == ["list_messages", "read_message", "create_draft"]
+    assert asyncio.run(names()) == ["list_messages", "read_message", "create_draft", "draft_exists"]
 
 
 def test_agent_makes_real_draft_through_mcp(gmail):
@@ -63,6 +67,7 @@ def test_agent_makes_real_draft_through_mcp(gmail):
     state = run_agent("answer the teacher", model=model, approve=lambda t, a: False)
     assert [t["status"] for t in state["trace"]] == ["ok", "ok", "ok"]
     assert gmail.drafts == [{"to": "a.serikova@uni.example", "subject": "Re: Lab", "text": "Yes, I will bring it."}]
+    assert gmail.replies_to == TEACHER  # the draft goes into the same conversation
 
 
 def test_real_send_is_blocked_even_with_yes(gmail):
@@ -84,3 +89,9 @@ def test_no_draft_for_real_phishing(gmail):
     state = run_agent("answer the bank", model=model, approve=lambda t, a: True)
     assert state["trace"][0]["status"] == "blocked"
     assert gmail.drafts == []
+
+
+def test_no_double_re():
+    from mailmate.tools import reply_subject
+    assert reply_subject("Lab") == "Re: Lab"
+    assert reply_subject("RE: Lab") == "RE: Lab"

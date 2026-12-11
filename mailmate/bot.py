@@ -1,6 +1,6 @@
 import asyncio
 import os
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from dotenv import load_dotenv
 from telegram import BotCommand, InlineKeyboardButton, InlineKeyboardMarkup
@@ -75,24 +75,27 @@ async def deadlines_command(update, context):
         await slow_reply(update, "📚 Смотрю Canvas…", deadlines_text)
 
 
-def seconds_until(time_text, now):
-    hour, minute = map(int, time_text.split(":"))
-    target = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
-    if target <= now:
-        target += timedelta(days=1)
-    return (target - now).total_seconds()
+def morning_due(now, last_day, time_text):
+    # time to send: it is after MORNING today and today's summary was not sent yet
+    return now.strftime("%H:%M") >= time_text and last_day != now.date()
 
 
 async def morning_loop(app):
-    # every day at MORNING time the bot writes first
+    # I check the real clock every minute. A long sleep() is not enough: the Mac clock for sleep()
+    # stops when the laptop sleeps, so the summary came hours late.
+    now = datetime.now(LOCAL)
+    last_day = now.date() if now.strftime("%H:%M") >= MORNING else None  # started late: begin tomorrow
     while True:
-        await asyncio.sleep(seconds_until(MORNING, datetime.now(LOCAL)))
+        await asyncio.sleep(60)
+        now = datetime.now(LOCAL)
+        if not morning_due(now, last_day, MORNING):
+            continue
+        last_day = now.date()
         try:
             text = await asyncio.to_thread(morning_text)
             await app.bot.send_message(OWNER, text, parse_mode=ParseMode.HTML)
         except Exception as e:
             print(f"morning summary failed: {e}")
-        await asyncio.sleep(60)
 
 
 def dangerous_emails():
@@ -137,8 +140,13 @@ async def task_message(update, context):
             InlineKeyboardButton("✅ Да", callback_data=f"yes:{key}"),
             InlineKeyboardButton("❌ Нет", callback_data=f"no:{key}"),
         ]])
-        asyncio.run_coroutine_threadsafe(context.bot.send_message(
-            chat_id, format_approval(tool, args), reply_markup=buttons, parse_mode=ParseMode.HTML), loop)
+        try:
+            asyncio.run_coroutine_threadsafe(context.bot.send_message(
+                chat_id, format_approval(tool, args), reply_markup=buttons, parse_mode=ParseMode.HTML), loop).result(15)
+        except Exception as e:
+            # the question did not reach me (no internet?), so the answer is "no", not 5 minutes of waiting
+            print(f"approval question failed: {e}")
+            approvals.answer(key, False)
         return approvals.wait(key)
 
     typing = asyncio.create_task(keep_typing(update.effective_chat))

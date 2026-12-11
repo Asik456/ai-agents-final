@@ -37,13 +37,34 @@ class GmailBackend:
         body = find_part(msg["payload"], "text/plain") or html_to_text(find_part(msg["payload"], "text/html"))
         return {**short(msg), "body": body[:MAX_BODY]}
 
-    def draft(self, to, subject, text):
+    def draft(self, to, subject, text, reply_to_id=""):
         mail = EmailMessage()
         mail["To"], mail["Subject"] = to, subject
+        message = {}
+        if reply_to_id:
+            # put the draft in the same conversation as the email it answers
+            old = self.api.messages().get(userId="me", id=reply_to_id, format="metadata",
+                                          metadataHeaders=["Message-ID", "References"]).execute()
+            headers = {h["name"].lower(): h["value"] for h in old["payload"].get("headers", [])}
+            if "message-id" in headers:
+                mail["In-Reply-To"] = headers["message-id"]
+                mail["References"] = f"{headers.get('references', '')} {headers['message-id']}".strip()
+            message["threadId"] = old["threadId"]
         mail.set_content(text)
-        raw = base64.urlsafe_b64encode(mail.as_bytes()).decode()
-        draft = self.api.drafts().create(userId="me", body={"message": {"raw": raw}}).execute()
+        message["raw"] = base64.urlsafe_b64encode(mail.as_bytes()).decode()
+        draft = self.api.drafts().create(userId="me", body={"message": message}).execute()
         return draft["id"]
+
+    def draft_exists(self, draft_id):
+        from googleapiclient.errors import HttpError
+
+        try:
+            self.api.drafts().get(userId="me", id=draft_id, format="minimal").execute()
+            return True
+        except HttpError as e:
+            if e.resp.status == 404:
+                return False
+            raise
 
 
 def short(msg):
@@ -97,10 +118,16 @@ def make_server(backend):
         return safe(backend.read, message_id)
 
     @server.tool()
-    def create_draft(to: str, subject: str, text: str) -> dict:
-        """Save a draft in Gmail. It is NOT sent, the user sends it by hand."""
-        draft_id = safe(backend.draft, to, subject, text)
+    def create_draft(to: str, subject: str, text: str, reply_to_id: str = "") -> dict:
+        """Save a draft in Gmail (in the same conversation if reply_to_id is given). It is NOT sent."""
+        draft_id = safe(backend.draft, to, subject, text, reply_to_id)
         return draft_id if isinstance(draft_id, dict) else {"draft_id": draft_id, "sent": False}
+
+    @server.tool()
+    def draft_exists(draft_id: str) -> dict:
+        """Check that a draft really is in Gmail (used to verify the agent's work)."""
+        exists = safe(backend.draft_exists, draft_id)
+        return exists if isinstance(exists, dict) else {"exists": exists}
 
     return server
 

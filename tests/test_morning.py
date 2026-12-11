@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from mailmate import mcp_client
-from mailmate.bot import seconds_until
+from mailmate.bot import morning_due
 from mailmate.canvas_server import make_server
 from mailmate.morning import LOCAL, format_deadlines, format_emails, morning_text, when
 from test_canvas_mcp import FakeCanvas
@@ -50,8 +50,10 @@ def test_morning_summary_with_test_inbox(monkeypatch):
 
 
 def test_morning_time():
-    assert seconds_until("08:00", NOW) == 30 * 60
-    assert seconds_until("07:00", NOW) == 23.5 * 3600
+    assert not morning_due(NOW, None, "08:00")  # 07:30, too early
+    assert morning_due(NOW.replace(hour=8), None, "08:00")
+    assert morning_due(NOW.replace(hour=11), None, "08:00")  # laptop slept, send late but same day
+    assert not morning_due(NOW.replace(hour=11), NOW.date(), "08:00")  # already sent today
 
 
 def test_long_subject_is_cut():

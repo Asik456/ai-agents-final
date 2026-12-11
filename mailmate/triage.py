@@ -3,7 +3,7 @@ import sys
 
 from langchain_core.messages import HumanMessage, SystemMessage
 
-from mailmate.inbox import list_emails, read_email
+from mailmate.inbox import gmail_mode, list_emails, read_email
 from mailmate.model import make_model
 
 LABELS = ["urgent", "needs_reply", "info", "spam", "suspicious"]
@@ -60,7 +60,19 @@ def triage_inbox(model, unread_only=False):
     return [triage_email(email["id"], model) for email in list_emails(unread_only)]
 
 
+def print_labels(results):
+    # real Gmail: I have no hand-made labels for these emails, so only show them
+    for r in results:
+        if "error" in r:
+            print(f"{r['id']}: ERROR {r['error']}")
+        else:
+            print(f"{r['id']}: {r['label']:<12} {r['reason']}")
+
+
 if __name__ == "__main__":
+    if gmail_mode():
+        print_labels(triage_inbox(make_model(), unread_only=True))
+        sys.exit()
     expected = json.loads(open("data/expected-labels.json", encoding="utf-8").read())["labels"]
     results = triage_inbox(make_model())
     correct = 0

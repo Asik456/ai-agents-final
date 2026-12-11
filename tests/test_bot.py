@@ -68,3 +68,10 @@ def test_stop_reason_is_shown_in_simple_words():
 def test_approval_shows_email_not_json():
     text = format_approval("send_email", {"to": "a@b.kz", "subject": "Hi", "text": "Hello <3"})
     assert "Кому: a@b.kz" in text and "Hello &lt;3" in text and "{" not in text
+
+
+def test_partial_result_is_shown():
+    state = {"stop": "done", "result": "partial", "answer": "Draft saved.",
+             "checks": [{"tool": "draft_reply", "verified": False}], "plan": [], "trace": []}
+    assert format_answer(state).startswith("⚠️ Проверка")
+    assert "draft_reply -> NOT FOUND" in format_details(state)

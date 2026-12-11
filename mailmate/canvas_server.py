@@ -1,6 +1,7 @@
 """My MCP server for Canvas. Read only: courses, deadlines, one assignment.
 It cannot submit, post or download anything."""
 import os
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -50,8 +51,12 @@ def local(utc_text):
 def deadlines(backend, days, now=None):
     now = now or datetime.now(timezone.utc)
     result = []
-    for course in backend.courses():
-        for a in backend.assignments(course["id"]):
+    courses = backend.courses()
+    # Canvas is slow, so I ask for all courses at the same time
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        lists = list(pool.map(lambda c: backend.assignments(c["id"]), courses))
+    for course, assignments in zip(courses, lists):
+        for a in assignments:
             if not a.get("due_at"):
                 continue
             due = datetime.fromisoformat(a["due_at"].replace("Z", "+00:00"))

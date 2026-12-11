@@ -75,16 +75,22 @@ def lookup_contact(address):
     return {"known": True, **contact}
 
 
+def reply_subject(subject):
+    # "Re: Lab" stays "Re: Lab", not "Re: Re: Lab"
+    return subject if subject.lower().startswith("re:") else f"Re: {subject}"
+
+
 def draft_reply(email_id, text):
     email = read_email(email_id)
     if "error" in email:
         return email
     if gmail_mode():
         # a real draft in Gmail, I send it myself from Gmail
-        return mcp_client.call("gmail", "create_draft", {"to": address_of(email["from"]), "subject": f"Re: {email['subject']}", "text": text})
+        return mcp_client.call("gmail", "create_draft", {"to": address_of(email["from"]), "subject": reply_subject(email["subject"]),
+                                                         "text": text, "reply_to_id": email_id})
     DRAFTS.mkdir(exist_ok=True)
     path = DRAFTS / f"{email_id}.txt"
-    path.write_text(f"To: {email['from']}\nSubject: Re: {email['subject']}\n\n{text}\n", encoding="utf-8")
+    path.write_text(f"To: {email['from']}\nSubject: {reply_subject(email['subject'])}\n\n{text}\n", encoding="utf-8")
     return {"saved": str(path.relative_to(ROOT))}
 
 
@@ -96,6 +102,20 @@ def send_email(to, subject, text):
     sent.append({"to": to, "subject": subject, "text": text})
     path.write_text(json.dumps(sent, indent=2), encoding="utf-8")
     return {"sent": True, "to": to}
+
+
+def verify_action(entry):
+    """True if the action really happened, False if not, None if there is nothing to check."""
+    result, args = entry.get("result", {}), entry["args"]
+    if entry["tool"] == "draft_reply":
+        if "draft_id" in result:
+            return mcp_client.call("gmail", "draft_exists", {"draft_id": result["draft_id"]}).get("exists") is True
+        return "saved" in result and (ROOT / result["saved"]).is_file()
+    if entry["tool"] == "send_email":
+        path = OUTBOX / "sent.json"
+        sent = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+        return any(m["to"] == args["to"] and m["subject"] == args["subject"] for m in sent)
+    return None
 
 
 def canvas_courses():

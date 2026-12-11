@@ -54,6 +54,9 @@ def format_answer(state):
     """Only what the user needs: the answer, or why the agent stopped."""
     answer = to_html(state.get("answer") or "")
     if state["stop"] == "done":
+        if state.get("result") == "partial":
+            # the model said "done", but my check did not find everything (see /details)
+            return f"⚠️ Проверка: сделано не всё, смотри /details\n\n{answer}"
         return answer or "Готово."
     reason = STOPS.get(state["stop"], state["stop"])
     return f"⚠️ {html.escape(reason)}\n\n{answer}".strip()
@@ -65,7 +68,8 @@ def format_details(state):
     lines.append("\nSteps:")
     lines += [f"  {t['step']}. {t['tool']} -> {t['status']}" for t in state.get("trace", [])]
     lines += [f"  replan after {reason}" for reason in state.get("replans", [])]
-    lines.append(f"\nStop: {state['stop']}")
+    lines.append(f"\nStop: {state['stop']}, result: {state.get('result')}")
+    lines += [f"  check {c['tool']} -> {'ok' if c['verified'] else 'NOT FOUND'}" for c in state.get("checks", [])]
     return "\n".join(lines)
 
 

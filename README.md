@@ -36,6 +36,8 @@ python -m mailmate.agent "Which unread emails need a reply? Read them, then save
 
 Drafts are saved in `drafts/`. Sending is simulated: approved emails go to `outbox/sent.json`.
 
+At the end the agent does not trust its own "I am done": a `verify` step checks every draft and sent email really exists and gives a result: `done`, `partial`, `failed` or `unverified` (only an answer, nothing to check). Every run is saved as JSON in `logs/` (goal, plan, tool calls, replans, stop reason, result; long texts are cut).
+
 Suspicion mode: check emails for phishing and hidden orders to the AI. It shows each reason with a quote from the email. The agent also has this as a tool, and my code does not allow a reply draft to a dangerous email:
 
 ```bash
