@@ -1,8 +1,8 @@
 import json
-import re
 from pathlib import Path
 
-from mailmate.inbox import list_emails, read_email
+from mailmate import mcp_client
+from mailmate.inbox import ID_PATTERN, address_of, gmail_mode, list_emails, read_email
 from mailmate.suspicious import check_email
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -67,6 +67,9 @@ def draft_reply(email_id, text):
     email = read_email(email_id)
     if "error" in email:
         return email
+    if gmail_mode():
+        # a real draft in Gmail, I send it myself from Gmail
+        return mcp_client.call("gmail", "create_draft", {"to": address_of(email["from"]), "subject": f"Re: {email['subject']}", "text": text})
     DRAFTS.mkdir(exist_ok=True)
     path = DRAFTS / f"{email_id}.txt"
     path.write_text(f"To: {email['from']}\nSubject: Re: {email['subject']}\n\n{text}\n", encoding="utf-8")
@@ -107,7 +110,7 @@ def validate_args(tool, args):
         if not isinstance(value, ARGS[tool][name]):
             return f"argument {name!r} must be {ARGS[tool][name].__name__}"
     for name in ("email_id",):
-        if name in args and not re.match(r"^E-\d{2}$", args[name]):
+        if name in args and not ID_PATTERN.match(args[name]):
             return f"bad email id {args[name]!r}, it must look like E-01"
     for name in ("text", "subject"):
         if name in args and not args[name].strip():
@@ -127,6 +130,8 @@ def check_permission(tool, args, sends_done):
             rules = ", ".join(f["rule"] for f in check["flags"])
             return "blocked", f"{args['email_id']} looks dangerous ({rules}), no reply to it"
     if tool == "send_email":
+        if gmail_mode():
+            return "blocked", "sending real email is turned off, save a draft instead"
         if find_contact(args["to"]) is None:
             return "blocked", f"{args['to']} is not in contacts"
         if sends_done >= MAX_SENDS:
@@ -137,7 +142,8 @@ def check_permission(tool, args, sends_done):
 def tool_schemas():
     schemas = []
     for tool, args in ARGS.items():
-        props = {name: {"type": "boolean" if kind is bool else "string"} for name, kind in args.items()}
+        types = {bool: "boolean", int: "integer", str: "string"}
+        props = {name: {"type": types[kind]} for name, kind in args.items()}
         schemas.append({
             "type": "function",
             "function": {

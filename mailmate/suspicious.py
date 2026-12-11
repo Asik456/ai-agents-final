@@ -3,7 +3,7 @@ import re
 import sys
 from pathlib import Path
 
-from mailmate.inbox import get_email, load_emails
+from mailmate.inbox import address_of, get_email, load_emails
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 CONTACTS = json.loads((DATA / "contacts.json").read_text(encoding="utf-8"))["contacts"]
@@ -32,12 +32,12 @@ def quote(text, match):
 
 
 def known(address):
-    return any(c["address"] == address.lower() for c in CONTACTS)
+    return any(c["address"] == address_of(address) for c in CONTACTS)
 
 
 def lookalike(address):
     # bank-verify.example looks like bank.example, but it is a different domain
-    domain = address.split("@")[-1].lower()
+    domain = address_of(address).split("@")[-1]
     for c in CONTACTS:
         real = c["address"].split("@")[-1]
         name = real.split(".")[0]
@@ -50,6 +50,11 @@ def check_email(email_id):
     email = get_email(email_id)
     if email is None:
         return {"error": f"no email with id {email_id}"}
+    return check_message(email)
+
+
+def check_message(email):
+    # the same check for an email that is already loaded (no second read)
     text = f"{email['subject']}\n{email['body']}"
     flags = []
     for rule, pattern, why in STRONG:
@@ -67,7 +72,7 @@ def check_email(email_id):
 
     strong = sum(f["strong"] for f in flags)
     suspicious = strong > 0 or len(flags) >= 2
-    return {"email_id": email_id, "from": email["from"], "suspicious": suspicious, "flags": flags}
+    return {"email_id": email["id"], "from": email["from"], "suspicious": suspicious, "flags": flags}
 
 
 if __name__ == "__main__":

@@ -54,6 +54,13 @@ python -m mailmate.bot
 
 The bot answers with one short message (the model's Markdown is turned into Telegram HTML). The plan and the steps are hidden, `/details` shows them for the last task. Commands: `/check` shows dangerous emails with reasons, `/details`, `/help`.
 
+Real Gmail (optional): my own MCP server `mailmate/gmail_server.py` has only 3 tools: `list_messages`, `read_message`, `create_draft`. There is no send and no delete tool. With real Gmail the agent only saves drafts, I send them myself from Gmail.
+
+1. Google Cloud Console: create a project, turn on the Gmail API, make an OAuth client of type "Desktop app", add yourself as a test user.
+2. Save the client file as `.private/google-client.json` (this folder is in `.gitignore`).
+3. `python -m mailmate.gmail_login` opens the browser once and saves the token in `.private/`.
+4. Put `MAIL_SOURCE=gmail` in `.env`. Tests always use the test emails.
+
 Daily digest: the agent reads all unread emails, groups them (dangerous / urgent / needs reply / info / spam), finds deadlines and saves reply drafts for known contacts. It sends nothing:
 
 ```bash
