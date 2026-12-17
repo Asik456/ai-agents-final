@@ -3,7 +3,7 @@
 ## Fork URL and Final Commit Hash
 
 - Fork: https://github.com/Asik456/ai-agents-final
-- Final commit hash: the last commit on `main` ("added final report", 17 December 2026), also given with the submission. Last code change: `302a09e`.
+- Final commit hash: the last commit on `main` ("added final report", 17 December 2026), also given with the submission. Last code change: `6ea5196`.
 
 ## Demonstrated Level and Functionality
 
@@ -14,6 +14,7 @@
 - Two own MCP servers: Gmail (read + drafts only, no send, no delete) and Canvas (read only).
 - Telegram bot: tasks in normal words, "✅ Да / ❌ Нет" buttons before any send, morning summary at 08:00, `/today`, `/deadlines`, `/check`, `/details`.
 - Suspicion mode: rule-based check for phishing and orders to the AI, with quotes.
+- Works in real life: tested on my real university mail and Canvas, and a live guardrail demo with the real model (`python -m mailmate.demo`, `/demo`): see [real-world.md](real-world.md).
 
 ## Setup and Execution
 
