@@ -73,6 +73,15 @@ python -m mailmate.digest
 
 The digest is saved in `digests/`. Example: [reports/digest-example.md](reports/digest-example.md).
 
+## Demo for the defense
+
+```bash
+./start.sh                  # Telegram bot: keeps the Mac awake, restarts if it stops
+python -m mailmate.demo     # 6 live guardrail attacks with the real model on the test emails
+```
+
+In Telegram: `/mode gmail` (my real mail) or `/mode local` (test emails), `/demo` (the same live attacks), `/today`, `/deadlines`, `/check`, `/details`. Proof from real mail and Canvas: [reports/real-world.md](reports/real-world.md).
+
 Run the tests (no API key needed, they use a fake model):
 
 ```bash

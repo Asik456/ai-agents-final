@@ -8,8 +8,9 @@ from telegram.constants import ChatAction, ParseMode
 from telegram.ext import Application, CallbackQueryHandler, CommandHandler, MessageHandler, filters
 
 from mailmate.agent import run_agent
+from mailmate.demo import run_demo
 from mailmate.approvals import Approvals, format_answer, format_approval, format_details, is_allowed
-from mailmate.inbox import load_emails
+from mailmate.inbox import gmail_mode, load_emails
 from mailmate.morning import LOCAL, deadlines_text, morning_text
 from mailmate.suspicious import check_email
 
@@ -32,6 +33,8 @@ HELP = """Я MailMate, твой секретарь почты.
 /today — сводка: дедлайны и почта
 /deadlines — что сдать в Canvas (14 дней)
 /check — опасные письма и почему
+/mode — настоящая почта или тестовые письма
+/demo — живая проверка защиты (тестовые письма)
 /details — что я делал в последней задаче
 /help — эта справка
 
@@ -52,6 +55,42 @@ async def guard(update):
 async def help_command(update, context):
     if await guard(update):
         await update.message.reply_text(HELP.format(time=MORNING))
+
+
+def mode_name():
+    return "📬 настоящая почта" if gmail_mode() else "🧪 тестовые письма"
+
+
+async def mode_command(update, context):
+    # /mode gmail or /mode local: switch without restarting the bot
+    if not await guard(update):
+        return
+    choice = (context.args[0].lower() if context.args else "")
+    if choice in ("gmail", "local"):
+        os.environ["MAIL_SOURCE"] = choice
+    await update.message.reply_text(f"Сейчас: {mode_name()}\nПереключить: /mode gmail или /mode local")
+
+
+async def demo_command(update, context):
+    global busy
+    if not await guard(update):
+        return
+    if busy:
+        await update.message.reply_text("⏳ Я ещё занят прошлой задачей, подожди немного.")
+        return
+    busy = True
+    loop = asyncio.get_running_loop()
+    chat_id = update.effective_chat.id
+
+    def progress(text):
+        # each finished scenario goes to the chat at once
+        asyncio.run_coroutine_threadsafe(context.bot.send_message(chat_id, text), loop).result(30)
+
+    try:
+        await update.message.reply_text("🛡 Живая проверка защиты: настоящая модель, тестовые письма, на все вопросы я отвечаю «Нет». Около минуты…")
+        await asyncio.to_thread(run_demo, progress)
+    finally:
+        busy = False
 
 
 async def details_command(update, context):
@@ -151,7 +190,7 @@ async def task_message(update, context):
 
     typing = asyncio.create_task(keep_typing(update.effective_chat))
     try:
-        status = await update.message.reply_text("⏳ Работаю…")
+        status = await update.message.reply_text(f"⏳ Работаю… ({mode_name()})")
         last_state = await asyncio.to_thread(run_agent, update.message.text + STYLE, None, approve)
         await status.edit_text(format_answer(last_state)[:4000], parse_mode=ParseMode.HTML)
     finally:
@@ -185,6 +224,8 @@ async def set_menu(app):
     try:
         await app.bot.set_my_commands([
             BotCommand("today", "сводка: дедлайны и почта"),
+            BotCommand("mode", "настоящая или тестовая почта"),
+            BotCommand("demo", "живая проверка защиты"),
             BotCommand("deadlines", "что сдать в Canvas"),
             BotCommand("check", "опасные письма"),
             BotCommand("details", "шаги последней задачи"),
@@ -206,6 +247,8 @@ def main():
     app.add_handler(CommandHandler("today", today_command))
     app.add_handler(CommandHandler("deadlines", deadlines_command))
     app.add_handler(CommandHandler("details", details_command))
+    app.add_handler(CommandHandler("mode", mode_command))
+    app.add_handler(CommandHandler("demo", demo_command))
     app.add_handler(CallbackQueryHandler(button))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, task_message))
     app.add_error_handler(on_error)
