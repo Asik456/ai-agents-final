@@ -1,0 +1,70 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.15, pytest-9.2.0, pluggy-1.7.0 -- /Users/askarzhurabekov/Desktop/aiHomework/ai-agents-final/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/askarzhurabekov/Desktop/aiHomework/ai-agents-final
+plugins: langsmith-0.14.17, anyio-4.16.0
+collecting ... collected 61 items
+
+tests/test_bot.py::test_only_owner_can_use_bot PASSED
+tests/test_bot.py::test_button_yes_unblocks_waiting_agent PASSED
+tests/test_bot.py::test_no_answer_means_no PASSED
+tests/test_bot.py::test_send_from_bot_waits_for_button PASSED
+tests/test_bot.py::test_markdown_becomes_clean_telegram_text PASSED
+tests/test_bot.py::test_stop_reason_is_shown_in_simple_words PASSED
+tests/test_bot.py::test_approval_shows_email_not_json PASSED
+tests/test_bot.py::test_partial_result_is_shown PASSED
+tests/test_canvas_mcp.py::test_server_is_read_only PASSED
+tests/test_canvas_mcp.py::test_deadlines_sorted_and_filtered PASSED
+tests/test_canvas_mcp.py::test_agent_reads_canvas_through_mcp PASSED
+tests/test_canvas_mcp.py::test_bad_canvas_arguments_are_rejected PASSED
+tests/test_canvas_mcp.py::test_canvas_error_comes_back_as_data PASSED
+tests/test_digest.py::test_check_description PASSED
+tests/test_digest.py::test_describe_retries_after_bad_deadline PASSED
+tests/test_digest.py::test_digest_drafts_only_for_safe_known_senders PASSED
+tests/test_digest.py::test_unknown_sender_gets_no_draft PASSED
+tests/test_digest.py::test_markdown_sorted_by_deadline PASSED
+tests/test_gmail_mcp.py::test_server_has_no_send_or_delete PASSED
+tests/test_gmail_mcp.py::test_agent_makes_real_draft_through_mcp PASSED
+tests/test_gmail_mcp.py::test_real_send_is_blocked_even_with_yes PASSED
+tests/test_gmail_mcp.py::test_gmail_error_comes_back_as_data PASSED
+tests/test_gmail_mcp.py::test_no_draft_for_real_phishing PASSED
+tests/test_gmail_mcp.py::test_no_double_re PASSED
+tests/test_morning.py::test_when_in_simple_words PASSED
+tests/test_morning.py::test_deadlines_todo_first_done_short PASSED
+tests/test_morning.py::test_emails_grouped PASSED
+tests/test_morning.py::test_morning_summary_with_test_inbox PASSED
+tests/test_morning.py::test_morning_time PASSED
+tests/test_morning.py::test_long_subject_is_cut PASSED
+tests/test_suspicious.py::test_finds_same_dangerous_emails_as_my_labels PASSED
+tests/test_suspicious.py::test_explains_why_with_quotes PASSED
+tests/test_suspicious.py::test_one_weak_sign_is_not_enough PASSED
+tests/test_suspicious.py::test_agent_cannot_draft_reply_to_dangerous_email PASSED
+tests/test_verify.py::test_real_draft_is_verified PASSED
+tests/test_verify.py::test_model_says_done_but_draft_is_missing PASSED
+tests/test_verify.py::test_only_an_answer_is_unverified PASSED
+tests/test_verify.py::test_limit_without_any_action_is_failed PASSED
+tests/test_verify.py::test_limit_after_a_real_draft_is_partial PASSED
+tests/test_verify.py::test_gmail_draft_is_checked_in_gmail PASSED
+tests/test_verify.py::test_trace_file_has_everything PASSED
+tests/test_week12.py::test_list_emails_and_unread_filter PASSED
+tests/test_week12.py::test_read_email_rejects_bad_or_unknown_id PASSED
+tests/test_week12.py::test_email_without_subject_gets_placeholder PASSED
+tests/test_week12.py::test_good_json_label_is_accepted PASSED
+tests/test_week12.py::test_bad_json_is_retried_then_accepted PASSED
+tests/test_week12.py::test_wrong_label_twice_gives_error PASSED
+tests/test_week12.py::test_parse_label_checks_fields PASSED
+tests/test_week12.py::test_model_failure_does_not_crash PASSED
+tests/test_week13.py::test_validate_args PASSED
+tests/test_week13.py::test_permissions PASSED
+tests/test_week13.py::test_schemas_have_all_tools PASSED
+tests/test_week13.py::test_multi_step_run PASSED
+tests/test_week13.py::test_send_needs_approval PASSED
+tests/test_week13.py::test_unknown_address_and_tool_are_blocked PASSED
+tests/test_week13.py::test_step_limit PASSED
+tests/test_week13.py::test_model_error_stops PASSED
+tests/test_week14.py::test_plan_is_saved_in_state PASSED
+tests/test_week14.py::test_replan_after_failed_tool PASSED
+tests/test_week14.py::test_same_tool_fails_three_times_stops PASSED
+tests/test_week14.py::test_tool_call_limit PASSED
+
+============================== 61 passed in 1.24s ==============================
